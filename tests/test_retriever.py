@@ -57,6 +57,11 @@ def test_normalize_arabic_handles_diacritics_and_variants() -> None:
         ("السلام عليكم", 19),
         ("مرحباً بكم", 20),
         ("كيف الحال؟", 21),
+        ("بكم السعر", 10),
+        ("كم حق المعاينة", 10),
+        ("بكام الكشف", 10),
+        ("وين مكانكم", 2),
+        ("ابي احجز", 3),
     ],
 )
 def test_retriever_matches_expected_faq(query: str, expected_id: int) -> None:

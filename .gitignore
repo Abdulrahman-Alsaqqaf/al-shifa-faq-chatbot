@@ -30,3 +30,6 @@ dist/
 *.egg-info/
 .DS_Store
 Thumbs.db
+
+# Local browser verification artifacts and temporary Chrome profiles
+.taste-skill/

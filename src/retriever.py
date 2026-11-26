@@ -103,7 +103,27 @@ def _build_document_text(faq: FAQItem) -> str:
         faq.category,
         faq.answer,
     )
-    return normalize_arabic(" ".join(sections))
+    return normalize_search_text(" ".join(sections))
+
+
+# Apply the same vocabulary to the whole corpus and incoming queries. These are
+# language aliases, not FAQ IDs; new entries participate in the same ranking.
+_SEARCH_ALIASES: Final[dict[str, str]] = {
+    "بكم": "سعر", "بكام": "سعر", "السعر": "سعر",
+    "اسعار": "سعر", "الاسعار": "سعر", "الرسوم": "سعر",
+    "رسوم": "سعر", "التكلفه": "سعر", "تكلفه": "سعر",
+    "وين": "اين", "فين": "اين", "مكانكم": "الموقع",
+    "موقعكم": "الموقع", "عنوانكم": "العنوان",
+    "احجز": "حجز", "نحجز": "حجز", "الحجز": "حجز",
+    "دكتور": "طبيب", "دكتوره": "طبيبه",
+}
+
+
+def normalize_search_text(text: str) -> str:
+    """Normalize common dialect terms without changing the original FAQ text."""
+    normalized = normalize_arabic(text)
+    normalized = re.sub(r"\bكم حق\b", "سعر", normalized)
+    return " ".join(_SEARCH_ALIASES.get(word, word) for word in normalized.split())
 
 
 def _parse_faq_payload(raw: dict[str, Any]) -> tuple[KnowledgeBaseMetadata, tuple[FAQItem, ...]]:
@@ -215,7 +235,7 @@ class ArabicFAQRetriever:
         if not 0.0 <= threshold <= 1.0:
             raise ValueError("min_score must be between 0.0 and 1.0.")
 
-        normalized_query = normalize_arabic(query)
+        normalized_query = normalize_search_text(query)
         if not normalized_query:
             return []
 

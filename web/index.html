@@ -2,7 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f2942" />
+  <meta name="description" content="إجابات عن خدمات مركز الشفاء الطبي في صنعاء، من الأسئلة الشائعة للمركز." />
   <title>مركز الشفاء الطبي — المساعد الذكي للأسئلة الشائعة</title>
   <link
     rel="icon"
@@ -12,6 +14,7 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main-content">انتقل إلى المحتوى</a>
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-inner">
@@ -19,13 +22,13 @@
           <div class="brand-mark" aria-hidden="true">+</div>
           <div>
             <h1 class="brand-title">مركز الشفاء الطبي</h1>
-            <p class="brand-subtitle">صنعاء — المساعد الذكي للاستفسارات الطبية (TF-IDF + Gemini)</p>
+            <p class="brand-subtitle">صنعاء · مساعد الاستفسارات</p>
           </div>
         </div>
 
         <div class="topbar-actions">
           <button type="button" class="faq-viewer-btn" id="open-faq-btn">
-            عرض قاعدة المعرفة (FAQ)
+            الأسئلة الشائعة
           </button>
           <nav class="nav-tabs" role="tablist" aria-label="أقسام التطبيق">
             <button
@@ -46,6 +49,7 @@
               data-tab="dashboard"
               role="tab"
               aria-selected="false"
+              tabindex="-1"
               aria-controls="panel-dashboard"
             >
               لوحة التحكم
@@ -56,7 +60,7 @@
       </div>
     </header>
 
-    <main class="main-container">
+    <main class="main-container" id="main-content" tabindex="-1">
       <!-- Chat Tab -->
       <section
         id="panel-chat"
@@ -65,6 +69,10 @@
         aria-labelledby="tab-btn-chat"
       >
         <div class="chat-card">
+          <div class="chat-heading">
+            <div><span class="eyebrow">مركز الشفاء الطبي · صنعاء</span><h2>كيف نساعدك اليوم؟</h2><p>اسأل عن المواعيد والخدمات والرسوم.</p></div>
+            <span class="service-label"><span aria-hidden="true">●</span> من معلومات المركز</span>
+          </div>
           <div class="quick-prompts-bar">
             <span class="quick-label">أسئلة سريعة:</span>
             <div class="quick-chips" id="quick-chips">
@@ -76,8 +84,9 @@
             </div>
           </div>
 
-          <div class="chat-messages" id="chat-messages" aria-live="polite">
+          <div class="chat-messages" id="chat-messages" role="log" aria-label="المحادثة" aria-live="polite">
             <article class="message message-bot">
+              <span class="message-author">مساعد المركز</span>
               <div class="message-bubble">
                 <p class="message-text">
                   مرحبًا بكم في المساعد الذكي لـ <strong>مركز الشفاء الطبي</strong> في صنعاء.
@@ -87,15 +96,23 @@
             </article>
           </div>
 
+          <p class="chat-status" id="chat-status" role="status"></p>
           <form class="chat-form" id="chat-form" autocomplete="off">
-            <label for="chat-input" class="sr-only">اكتب سؤالك بالعربية</label>
-            <input
+            <div class="composer-field">
+            <label for="chat-input" class="composer-label">اكتب سؤالك</label>
+            <textarea
               id="chat-input"
               class="chat-input"
-              type="text"
-              placeholder="اكتب سؤالك هنا بالعربية..."
+              rows="2"
+              maxlength="2000"
+              dir="auto"
+              enterkeyhint="send"
+              aria-describedby="composer-help"
+              placeholder="مثلاً: بكم الكشف؟ أو متى تفتحون؟"
               required
-            />
+            ></textarea>
+            <div class="composer-help" id="composer-help"><span>Enter للإرسال · Shift + Enter لسطر جديد</span><span id="character-count" dir="ltr">0 / 2,000</span></div>
+            </div>
             <button type="submit" class="send-btn" id="send-btn">إرسال</button>
           </form>
         </div>
@@ -115,16 +132,17 @@
             <span class="badge badge-langfuse" id="langfuse-status-badge">Langfuse Observability: جارٍ التحقق...</span>
           </div>
           <span class="evaluator-note">
-            تظهر هذه اللوحة لأغراض التقييم التقني، وتُحمى بصلاحيات الإدارة في بيئة الإنتاج.
+            سجلات الجلسة الحالية فقط؛ تُمسح عند إعادة تشغيل الخادم.
           </span>
         </div>
 
         <!-- Saved 1,000-Query Benchmark (4 Compact KPI Cards) -->
         <div class="benchmark-section" id="benchmark-section">
           <div class="dashboard-header">
-            <h2 class="section-title">تقرير اختبار 1,000 طلب</h2>
+            <div><span class="eyebrow">الأداء والتكلفة</span><h2 class="section-title">تقرير الاسترجاع المحلي</h2><p class="section-subtitle">1,000 سؤال محلي · التوكنز والتكلفة تقديرات وليست استدعاءات حية.</p></div>
             <span class="badge badge-info" id="bench-model-badge">gemini-3.5-flash-lite</span>
           </div>
+          <p class="inline-status" id="benchmark-status" role="status"></p>
 
           <div class="kpi-grid-4">
             <div class="kpi-card">
@@ -193,8 +211,14 @@
               </button>
             </div>
           </div>
-          <div class="table-wrap">
+          <div class="logs-toolbar">
+            <label class="log-search">ابحث في السجل<input type="search" id="log-search" placeholder="السؤال أو الإجابة أو رقم الطلب" /></label>
+            <label>الحالة<select id="log-filter"><option value="all">جميع الطلبات</option><option value="answered">تمت الإجابة</option><option value="fallback">إجابة بديلة</option><option value="local">رفض محلي</option></select></label>
+          </div>
+          <p class="inline-status" id="dashboard-status" role="status"></p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="سجل الطلبات، يمكن تمريره أفقيًا">
             <table class="logs-table">
+              <caption class="sr-only">طلبات الجلسة مرتبة من الأحدث إلى الأقدم</caption>
               <thead>
                 <tr>
                   <th>#</th>
@@ -214,6 +238,7 @@
               </tbody>
             </table>
           </div>
+          <div class="pagination"><span id="log-range" role="status">لا توجد طلبات</span><div><button type="button" class="export-btn" id="logs-prev">السابق</button><button type="button" class="export-btn" id="logs-next">التالي</button></div></div>
         </div>
       </section>
     </main>

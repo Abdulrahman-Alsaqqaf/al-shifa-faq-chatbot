@@ -9,6 +9,8 @@
     isSending: false,
     priceInputPerM: 0,
     priceOutputPerM: 0,
+    logPage: 0,
+    logRevision: 0,
   };
 
   const tabButtons = document.querySelectorAll(".nav-tab");
@@ -53,6 +55,55 @@
   const faqSearchInput = document.getElementById("faq-search-input");
   const faqCountPill = document.getElementById("faq-count-pill");
   const faqModalList = document.getElementById("faq-modal-list");
+  const logSearch = document.getElementById("log-search");
+  const logFilter = document.getElementById("log-filter");
+  const logRange = document.getElementById("log-range");
+  const prevPage = document.getElementById("logs-prev");
+  const nextPage = document.getElementById("logs-next");
+  const dashboardStatus = document.getElementById("dashboard-status");
+  const chatStatus = document.getElementById("chat-status");
+  const characterCount = document.getElementById("character-count");
+  const PAGE_SIZE = 25;
+  let activeDialog = null;
+  let previousFocus = null;
+  let refreshSequence = 0;
+
+  function openDialog(dialog) {
+    previousFocus = document.activeElement;
+    activeDialog = dialog;
+    dialog.hidden = false;
+    document.querySelector(".app-shell").inert = true;
+    document.body.classList.add("dialog-open");
+    dialog.querySelector("button").focus();
+  }
+
+  function closeDialog() {
+    if (!activeDialog) return;
+    activeDialog.hidden = true;
+    activeDialog = null;
+    document.querySelector(".app-shell").inert = false;
+    document.body.classList.remove("dialog-open");
+    if (previousFocus?.isConnected) previousFocus.focus();
+  }
+
+  async function requestJson(url, options = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45000);
+    try {
+      const response = await fetch(url, { ...options, signal: controller.signal });
+      const data = await response.json();
+      if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "تعذر تحميل البيانات. حاول مرة أخرى.");
+      return data;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function updateComposer() {
+    characterCount.textContent = `${chatInput.value.length.toLocaleString("en-US")} / 2,000`;
+  }
+
+  const finiteNumber = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 
   function computeUsdCost(inputTokens, outputTokens) {
     const inCost = (inputTokens / 1_000_000) * state.priceInputPerM;
@@ -61,9 +112,10 @@
   }
 
   function formatTime(isoString) {
+    if (!isoString) return "—";
     const date = new Date(isoString);
     if (Number.isNaN(date.getTime())) {
-      return isoString;
+      return "—";
     }
     return date.toLocaleTimeString("en-GB", {
       hour: "2-digit",
@@ -73,7 +125,7 @@
   }
 
   function formatNumber(num) {
-    return Number(num || 0).toLocaleString("en-US");
+    return finiteNumber(num).toLocaleString("en-US", { maximumFractionDigits: 2 });
   }
 
   function createEl(tag, className, textContent) {
@@ -81,6 +133,23 @@
     if (className) el.className = className;
     if (textContent !== undefined) el.textContent = textContent;
     return el;
+  }
+
+  function createTextBlock(className, value) {
+    const paragraph = createEl("p", className);
+    paragraph.dir = "auto";
+    const text = String(value ?? "");
+    const ltrTokens = /https?:\/\/[^\s]+|[A-Za-z0-9][A-Za-z0-9._:/?&=#%+@-]*/g;
+    let end = 0;
+    for (const match of text.matchAll(ltrTokens)) {
+      paragraph.appendChild(document.createTextNode(text.slice(end, match.index)));
+      const token = createEl("bdi", "", match[0]);
+      token.dir = "ltr";
+      paragraph.appendChild(token);
+      end = match.index + match[0].length;
+    }
+    paragraph.appendChild(document.createTextNode(text.slice(end)));
+    return paragraph;
   }
 
   function buildKvItem(label, value) {
@@ -94,18 +163,25 @@
   function appendUserMessage(question) {
     const article = createEl("article", "message message-user");
     const bubble = createEl("div", "message-bubble");
-    const text = createEl("p", "message-text", question);
+    const text = createTextBlock("message-text", question);
+    article.appendChild(createEl("span", "message-author", "أنت"));
     bubble.appendChild(text);
     article.appendChild(bubble);
     chatMessages.appendChild(article);
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
-  function appendErrorMessage(message) {
+  function appendErrorMessage(message, question) {
     const article = createEl("article", "message message-bot message-error");
     const bubble = createEl("div", "message-bubble");
     const text = createEl("p", "message-text", message);
     bubble.appendChild(text);
+    if (question) {
+      const retry = createEl("button", "retry-btn", "إعادة المحاولة");
+      retry.type = "button";
+      retry.addEventListener("click", () => submitQuestion(question));
+      bubble.appendChild(retry);
+    }
     article.appendChild(bubble);
     chatMessages.appendChild(article);
     chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -158,7 +234,8 @@
   function appendBotMessage(log) {
     const article = createEl("article", "message message-bot");
     const bubble = createEl("div", "message-bubble");
-    const text = createEl("p", "message-text", log.answer);
+    const text = createTextBlock("message-text", log.answer);
+    article.appendChild(createEl("span", "message-author", "مساعد المركز"));
     bubble.appendChild(text);
     article.appendChild(bubble);
     chatMessages.appendChild(article);
@@ -176,7 +253,7 @@
     kpiAvgLatency.textContent = `${Number(stats.avg_latency_ms).toFixed(2)} ms`;
 
     const lfEnabled = Boolean(stats.langfuse_enabled);
-    langfuseStatusBadge.textContent = `Langfuse Observability: ${lfEnabled ? "مفعل" : "غير مفعل"}`;
+    langfuseStatusBadge.textContent = `Langfuse: ${lfEnabled ? "المفاتيح مُعدّة" : "المفاتيح غير مُعدّة"}`;
     langfuseStatusBadge.className = `badge ${lfEnabled ? "badge-langfuse" : "badge-langfuse-off"}`;
   }
 
@@ -184,10 +261,10 @@
     modalBody.replaceChildren();
 
     const qSec = createEl("div", "modal-section");
-    qSec.append(createEl("h4", "", `السؤال (#${log.id})`), createEl("p", "", log.question));
+    qSec.append(createEl("h4", "", `السؤال (#${log.id})`), createTextBlock("", log.question));
 
     const aSec = createEl("div", "modal-section");
-    aSec.append(createEl("h4", "", "إجابة المساعد"), createEl("p", "", log.answer));
+    aSec.append(createEl("h4", "", "إجابة المساعد"), createTextBlock("", log.answer));
 
     const mSec = createEl("div", "modal-section");
     mSec.appendChild(createEl("h4", "", "ملخص القياسات"));
@@ -201,29 +278,48 @@
     jSec.appendChild(pre);
 
     modalBody.append(qSec, aSec, mSec, jSec);
-    logModal.hidden = false;
+    openDialog(logModal);
   }
 
   function renderLogsTable(logs) {
-    state.logs = logs;
+    state.logs = Array.isArray(logs) ? logs : [];
     logsTableBody.replaceChildren();
+    const query = logSearch.value.trim().toLocaleLowerCase("ar");
+    const filtered = state.logs.filter((log) => {
+      const text = `${log.id} ${log.question || ""} ${log.answer || ""}`.toLocaleLowerCase("ar");
+      const status = logFilter.value;
+      return text.includes(query) && (status === "all" ||
+        (status === "answered" && !log.is_fallback) ||
+        (status === "fallback" && log.is_fallback) ||
+        (status === "local" && !log.used_llm));
+    });
+    state.logPage = Math.min(state.logPage, Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1));
+    const start = state.logPage * PAGE_SIZE;
+    prevPage.disabled = state.logPage === 0;
+    nextPage.disabled = start + PAGE_SIZE >= filtered.length;
+    exportLogsBtn.disabled = state.logs.length === 0;
+    logRange.textContent = filtered.length
+      ? `${formatNumber(start + 1)}–${formatNumber(Math.min(start + PAGE_SIZE, filtered.length))} من ${formatNumber(filtered.length)} طلب`
+      : "لا توجد نتائج";
 
-    if (!logs || logs.length === 0) {
+    if (filtered.length === 0) {
       const tr = createEl("tr");
-      const td = createEl("td", "empty-cell", "لا توجد طلبات مسجلة في هذه الجلسة بعد.");
+      const td = createEl("td", "empty-cell", state.logs.length ? "لا توجد طلبات تطابق البحث. جرّب كلمة أخرى أو غيّر الحالة." : "لم تُسجّل طلبات بعد. ابدأ بسؤال في المحادثة.");
       td.colSpan = 8;
       tr.appendChild(td);
       logsTableBody.appendChild(tr);
       return;
     }
 
-    logs.forEach((log) => {
+    filtered.slice(start, start + PAGE_SIZE).forEach((log) => {
       const tr = createEl("tr");
 
       tr.appendChild(createEl("td", "", String(log.id)));
       tr.appendChild(createEl("td", "", formatTime(log.timestamp)));
 
-      const qTd = createEl("td", "question-cell", log.question);
+      const qTd = createEl("td", "question-cell");
+      qTd.appendChild(createEl("span", "question-preview", log.question || "—"));
+      qTd.dir = "auto";
       qTd.title = log.question;
       tr.appendChild(qTd);
 
@@ -242,7 +338,7 @@
         createEl(
           "span",
           `badge ${log.is_fallback ? "badge-warn" : "badge-success"}`,
-          log.is_fallback ? "Fallback" : "ناجح"
+          log.is_fallback ? "إجابة بديلة" : "تمت الإجابة"
         )
       );
       tr.appendChild(statusTd);
@@ -250,11 +346,12 @@
       tr.appendChild(
         createEl("td", "", `${formatNumber(log.input_tokens)} / ${formatNumber(log.output_tokens)}`)
       );
-      tr.appendChild(createEl("td", "", Number(log.latency_ms).toFixed(2)));
+      tr.appendChild(createEl("td", "numeric", finiteNumber(log.latency_ms).toFixed(2)));
 
       const actionTd = createEl("td");
       const btn = createEl("button", "detail-btn", "عرض التفاصيل");
       btn.type = "button";
+      btn.setAttribute("aria-label", `عرض تفاصيل الطلب ${log.id}`);
       btn.addEventListener("click", () => openLogModal(log));
       actionTd.appendChild(btn);
       tr.appendChild(actionTd);
@@ -297,29 +394,35 @@
 
   async function fetchBenchmarkReport() {
     try {
-      const res = await fetch("/api/benchmark");
-      if (!res.ok) return;
-      const report = await res.json();
+      const report = await requestJson("/api/benchmark");
       renderBenchmarkReport(report);
     } catch (err) {
-      console.error("Failed to fetch benchmark report:", err);
+      document.getElementById("benchmark-status").textContent = "تقرير الاختبار غير متاح حاليًا. سجلات الجلسة تظل متاحة أدناه.";
     }
   }
 
   async function fetchDashboardData() {
+    const sequence = ++refreshSequence;
+    const revision = state.logRevision;
+    refreshDashboardBtn.disabled = true;
+    dashboardStatus.textContent = "جارٍ تحديث السجل…";
     try {
-      const [statsRes, logsRes] = await Promise.all([
-        fetch("/api/stats"),
-        fetch("/api/logs"),
+      const [stats, logs] = await Promise.all([
+        requestJson("/api/stats"),
+        requestJson("/api/logs"),
       ]);
-      if (!statsRes.ok || !logsRes.ok) {
+      if (sequence !== refreshSequence) return;
+      if (revision !== state.logRevision) {
+        dashboardStatus.textContent = "السجل محدّث بعد آخر رسالة.";
         return;
       }
-      const [stats, logs] = await Promise.all([statsRes.json(), logsRes.json()]);
       renderLogsTable(logs);
       renderStats(stats);
+      dashboardStatus.textContent = "السجل محدّث · الأحدث أولًا";
     } catch (err) {
-      console.error("Failed to refresh dashboard data:", err);
+      if (sequence === refreshSequence) dashboardStatus.textContent = "تعذر تحديث السجل. البيانات السابقة محفوظة؛ اضغط تحديث للمحاولة مجددًا.";
+    } finally {
+      if (sequence === refreshSequence) refreshDashboardBtn.disabled = false;
     }
   }
 
@@ -328,6 +431,8 @@
     chatInput.disabled = sending;
     sendBtn.disabled = sending;
     sendBtn.textContent = sending ? "جارٍ الإرسال..." : "إرسال";
+    chatStatus.textContent = sending ? "جارٍ البحث عن إجابة من معلومات المركز…" : "";
+    chatMessages.setAttribute("aria-busy", String(sending));
     quickChips.forEach((btn) => {
       btn.disabled = sending;
     });
@@ -336,31 +441,30 @@
   async function submitQuestion(rawQuestion) {
     const question = rawQuestion.trim();
     if (!question || state.isSending) return;
+    if (question.length > 2000) {
+      chatStatus.textContent = "يرجى اختصار السؤال إلى 2,000 حرف أو أقل.";
+      return;
+    }
 
     appendUserMessage(question);
     chatInput.value = "";
+    updateComposer();
     setSendingState(true);
 
     try {
-      const res = await fetch("/api/chat", {
+      const data = await requestJson("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        const detail = data && data.detail ? data.detail : "حدث خطأ غير متوقع.";
-        appendErrorMessage(`تعذر إتمام الطلب: ${detail}`);
-        return;
-      }
-
-      state.logs = [data.log, ...state.logs];
+      state.logRevision += 1;
+      state.logs = [data.log, ...state.logs.filter((log) => log.id !== data.log.id)];
       appendBotMessage(data.log);
       renderLogsTable(state.logs);
       renderStats(data.stats);
     } catch (err) {
-      appendErrorMessage(`تعذر الاتصال بالخادم: ${err.message}`);
+      appendErrorMessage(err.name === "AbortError" ? "انتهت مهلة الانتظار. قد يكون الطلب وصل إلى الخادم؛ راجع السجل قبل إعادة المحاولة." : `تعذر إتمام الطلب: ${err.message}`, question);
     } finally {
       setSendingState(false);
       chatInput.focus();
@@ -372,6 +476,7 @@
       const active = btn.dataset.tab === targetTab;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", String(active));
+      btn.tabIndex = active ? 0 : -1;
     });
 
     tabPanels.forEach((panel) => {
@@ -387,7 +492,29 @@
 
   tabButtons.forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    btn.addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const buttons = [...tabButtons];
+      const index = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (buttons.indexOf(btn) + (event.key === "ArrowLeft" ? 1 : -1) + buttons.length) % buttons.length;
+      switchTab(buttons[index].dataset.tab);
+      buttons[index].focus();
+    });
   });
+
+  chatInput.addEventListener("input", updateComposer);
+  chatInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      chatForm.requestSubmit();
+    }
+  });
+  [logSearch, logFilter].forEach((control) => control.addEventListener("input", () => {
+    state.logPage = 0;
+    renderLogsTable(state.logs);
+  }));
+  prevPage.addEventListener("click", () => { state.logPage -= 1; renderLogsTable(state.logs); });
+  nextPage.addEventListener("click", () => { state.logPage += 1; renderLogsTable(state.logs); });
 
   chatForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -445,37 +572,36 @@
       const catBadge = createEl("span", "badge badge-info", item.category);
       header.append(questionEl, catBadge);
 
-      const answerEl = createEl("p", "faq-item-answer", item.answer);
+      const answerEl = createTextBlock("faq-item-answer", item.answer);
       card.append(header, answerEl);
       faqModalList.appendChild(card);
     });
   }
 
   async function openFaqModal() {
-    faqModal.hidden = false;
+    openDialog(faqModal);
     faqSearchInput.value = "";
+    faqSearchInput.focus();
     if (state.faqs.length === 0) {
       try {
-        const res = await fetch("/api/faqs");
-        if (res.ok) {
-          const data = await res.json();
-          state.faqs = data.faqs || [];
-        }
+        faqModalList.textContent = "جارٍ تحميل الأسئلة الشائعة…";
+        const data = await requestJson("/api/faqs");
+        state.faqs = data.faqs || [];
       } catch (err) {
-        console.error("Failed to fetch FAQs:", err);
+        faqModalList.textContent = "تعذر تحميل الأسئلة. أغلق النافذة وافتحها للمحاولة مجددًا.";
+        return;
       }
     }
     renderFaqList("");
-    faqSearchInput.focus();
   }
 
   openFaqBtn.addEventListener("click", openFaqModal);
   faqModalCloseBtn.addEventListener("click", () => {
-    faqModal.hidden = true;
+    closeDialog();
   });
   faqModal.addEventListener("click", (event) => {
     if (event.target === faqModal) {
-      faqModal.hidden = true;
+      closeDialog();
     }
   });
   faqSearchInput.addEventListener("input", () => {
@@ -493,22 +619,30 @@
   priceOutputEl.addEventListener("input", handlePricingChange);
 
   modalCloseBtn.addEventListener("click", () => {
-    logModal.hidden = true;
+    closeDialog();
   });
 
   logModal.addEventListener("click", (event) => {
     if (event.target === logModal) {
-      logModal.hidden = true;
+      closeDialog();
     }
   });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      if (!logModal.hidden) logModal.hidden = true;
-      if (!faqModal.hidden) faqModal.hidden = true;
+      closeDialog();
+    }
+    if (event.key === "Tab" && activeDialog) {
+      const controls = [...activeDialog.querySelectorAll('button:not(:disabled), input, select, textarea, [tabindex="0"]')].filter((el) => !el.hidden);
+      const first = controls[0], last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }
   });
 
+  renderLogsTable([]);
+  const initialTab = new URLSearchParams(location.search).get("tab");
+  if (initialTab === "dashboard") switchTab("dashboard");
+  else fetchDashboardData();
   fetchBenchmarkReport();
-  fetchDashboardData();
 })();

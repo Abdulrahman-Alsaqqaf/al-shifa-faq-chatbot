@@ -14,7 +14,7 @@ from typing import Any, Final
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from google.genai import errors as genai_errors
 from pydantic import BaseModel, Field
@@ -40,7 +40,7 @@ def _load_benchmark_report(
 class ChatRequest(BaseModel):
     """Incoming payload for ``POST /api/chat``."""
 
-    question: str = Field(..., min_length=1, description="User question in Arabic.")
+    question: str = Field(..., min_length=1, max_length=2000, description="User question in Arabic.")
 
 
 def _serialize_log_entry(
@@ -151,6 +151,19 @@ app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 async def serve_index() -> FileResponse:
     """Serve the Arabic RTL single-page interface."""
     return FileResponse(WEB_DIR / "index.html")
+
+
+@app.get("/dev/ui", include_in_schema=False)
+async def ui_preview() -> HTMLResponse:
+    """Opt-in fixture preview; never initializes or writes synthetic chat logs."""
+    if os.getenv("SHIFA_UI_PREVIEW") != "1":
+        raise HTTPException(status_code=404)
+    html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+    return HTMLResponse(html.replace(
+        '<script src="/static/app.js"></script>',
+        '<script src="/static/dev-fixtures.js"></script>\n'
+        '<script src="/static/app.js"></script>',
+    ), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/favicon.ico", include_in_schema=False)
