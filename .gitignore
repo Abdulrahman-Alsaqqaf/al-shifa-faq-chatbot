@@ -1,0 +1,32 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python cache / bytecode
+__pycache__/
+*.pyc
+*.py[cod]
+*$py.class
+
+# Testing, linting & IDE files
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.vscode/
+.idea/
+
+# Distribution / packaging & OS files
+build/
+dist/
+*.egg-info/
+.DS_Store
+Thumbs.db

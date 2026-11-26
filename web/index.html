@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مركز الشفاء الطبي — المساعد الذكي للأسئلة الشائعة</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F2942'/%3E%3Crect x='26' y='14' width='12' height='36' rx='3' fill='%230E8A8A'/%3E%3Crect x='14' y='26' width='36' height='12' rx='3' fill='%230E8A8A'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">+</div>
+          <div>
+            <h1 class="brand-title">مركز الشفاء الطبي</h1>
+            <p class="brand-subtitle">صنعاء — المساعد الذكي للاستفسارات الطبية (TF-IDF + Gemini)</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="faq-viewer-btn" id="open-faq-btn">
+            عرض قاعدة المعرفة (FAQ)
+          </button>
+          <nav class="nav-tabs" role="tablist" aria-label="أقسام التطبيق">
+            <button
+              type="button"
+              class="nav-tab is-active"
+              id="tab-btn-chat"
+              data-tab="chat"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-chat"
+            >
+              المحادثة
+            </button>
+            <button
+              type="button"
+              class="nav-tab"
+              id="tab-btn-dashboard"
+              data-tab="dashboard"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-dashboard"
+            >
+              لوحة التحكم
+              <span class="tab-badge" id="nav-request-count">0</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- Chat Tab -->
+      <section
+        id="panel-chat"
+        class="tab-panel is-active"
+        role="tabpanel"
+        aria-labelledby="tab-btn-chat"
+      >
+        <div class="chat-card">
+          <div class="quick-prompts-bar">
+            <span class="quick-label">أسئلة سريعة:</span>
+            <div class="quick-chips" id="quick-chips">
+              <button type="button" class="chip-btn" data-question="السلام عليكم">السلام عليكم</button>
+              <button type="button" class="chip-btn" data-question="متى تفتحون؟">متى تفتحون؟</button>
+              <button type="button" class="chip-btn" data-question="كم سعر الكشف؟">كم سعر الكشف؟</button>
+              <button type="button" class="chip-btn" data-question="هل يوجد طبيب أطفال؟">هل يوجد طبيب أطفال؟</button>
+              <button type="button" class="chip-btn" data-question="هل لديكم فرع في عدن؟">هل لديكم فرع في عدن؟</button>
+            </div>
+          </div>
+
+          <div class="chat-messages" id="chat-messages" aria-live="polite">
+            <article class="message message-bot">
+              <div class="message-bubble">
+                <p class="message-text">
+                  مرحبًا بكم في المساعد الذكي لـ <strong>مركز الشفاء الطبي</strong> في صنعاء.
+                  يمكنني الإجابة عن استفساراتكم حول ساعات العمل، العيادات، المختبر، الطوارئ، والرسوم انطلاقًا من قاعدة بيانات المركز الرسمية فقط.
+                </p>
+              </div>
+            </article>
+          </div>
+
+          <form class="chat-form" id="chat-form" autocomplete="off">
+            <label for="chat-input" class="sr-only">اكتب سؤالك بالعربية</label>
+            <input
+              id="chat-input"
+              class="chat-input"
+              type="text"
+              placeholder="اكتب سؤالك هنا بالعربية..."
+              required
+            />
+            <button type="submit" class="send-btn" id="send-btn">إرسال</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Dashboard Tab -->
+      <section
+        id="panel-dashboard"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-btn-dashboard"
+        hidden
+      >
+        <div class="evaluator-strip">
+          <div class="evaluator-badges">
+            <span class="badge badge-evaluator">وضع التقييم والمراقبة (Evaluator Mode)</span>
+            <span class="badge badge-langfuse" id="langfuse-status-badge">Langfuse Observability: جارٍ التحقق...</span>
+          </div>
+          <span class="evaluator-note">
+            تظهر هذه اللوحة لأغراض التقييم التقني، وتُحمى بصلاحيات الإدارة في بيئة الإنتاج.
+          </span>
+        </div>
+
+        <!-- Saved 1,000-Query Benchmark (4 Compact KPI Cards) -->
+        <div class="benchmark-section" id="benchmark-section">
+          <div class="dashboard-header">
+            <h2 class="section-title">تقرير اختبار 1,000 طلب</h2>
+            <span class="badge badge-info" id="bench-model-badge">gemini-3.5-flash-lite</span>
+          </div>
+
+          <div class="kpi-grid-4">
+            <div class="kpi-card">
+              <span class="kpi-label">إجمالي الاختبارات</span>
+              <strong class="kpi-value" id="bench-total-queries">—</strong>
+              <span class="kpi-meta" id="bench-split-meta">700 داخل FAQ | 300 خارج FAQ</span>
+            </div>
+
+            <div class="kpi-card kpi-highlight">
+              <span class="kpi-label">رفض محلي (0 توكنز)</span>
+              <strong class="kpi-value" id="bench-local-blocks">—</strong>
+              <span class="kpi-meta" id="bench-local-pct">حُجبت محليًا دون API</span>
+            </div>
+
+            <div class="kpi-card">
+              <span class="kpi-label">إجمالي التوكنز (1,000 طلب)</span>
+              <strong class="kpi-value" id="bench-total-tokens">—</strong>
+              <span class="kpi-meta" id="bench-tokens-breakdown">إدخال: — | إخراج: —</span>
+            </div>
+
+            <div class="kpi-card kpi-highlight">
+              <span class="kpi-label">التكلفة التقديرية (1,000 طلب)</span>
+              <strong class="kpi-value" id="bench-cost">$0.00</strong>
+              <span class="kpi-meta" id="bench-cost-meta">الخطة المجانية ($0.00)</span>
+              <div class="cost-inputs-inline">
+                <label class="cost-field-mini">
+                  <span>$ / 1M إدخال</span>
+                  <input type="number" id="price-input-per-m" min="0" step="0.01" value="0" />
+                </label>
+                <label class="cost-field-mini">
+                  <span>$ / 1M إخراج</span>
+                  <input type="number" id="price-output-per-m" min="0" step="0.01" value="0" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Live Session Summary Bar -->
+        <div class="live-summary-bar">
+          <div class="live-stat">
+            <span class="live-stat-label">طلبات الجلسة:</span>
+            <strong class="live-stat-value" id="kpi-total-requests">0</strong>
+          </div>
+          <div class="live-stat">
+            <span class="live-stat-label">استدعاءات Gemini:</span>
+            <strong class="live-stat-value" id="kpi-llm-calls">0</strong>
+          </div>
+          <div class="live-stat">
+            <span class="live-stat-label">رفض محلي (0 توكنز):</span>
+            <strong class="live-stat-value" id="kpi-local-blocks">0</strong>
+          </div>
+          <div class="live-stat">
+            <span class="live-stat-label">متوسط الزمن:</span>
+            <strong class="live-stat-value" id="kpi-avg-latency">0.00 ms</strong>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-card-header table-card-header-row">
+            <h3 class="table-title">سجل الطلبات (الأحدث أولًا)</h3>
+            <div class="table-actions">
+              <button type="button" class="export-btn" id="refresh-dashboard-btn">تحديث</button>
+              <button type="button" class="export-btn" id="export-logs-btn">
+                تصدير السجل (JSON)
+              </button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="logs-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>الوقت</th>
+                  <th>السؤال</th>
+                  <th>المسار</th>
+                  <th>الحالة</th>
+                  <th>التوكنز (إدخال/إخراج)</th>
+                  <th>الزمن (ms)</th>
+                  <th>التفاصيل</th>
+                </tr>
+              </thead>
+              <tbody id="logs-table-body">
+                <tr>
+                  <td colspan="8" class="empty-cell">لا توجد طلبات مسجلة في هذه الجلسة بعد.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Details Modal -->
+  <div class="modal-backdrop" id="log-modal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h3 id="modal-title" class="modal-title">تفاصيل الطلب</h3>
+        <button type="button" class="modal-close" id="modal-close-btn" aria-label="إغلاق">×</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Knowledge Base (FAQ) Modal -->
+  <div class="modal-backdrop" id="faq-modal" hidden>
+    <div class="modal-dialog modal-dialog-wide" role="dialog" aria-modal="true" aria-labelledby="faq-modal-title">
+      <div class="modal-header">
+        <h3 id="faq-modal-title" class="modal-title">قاعدة المعرفة الرسمية (FAQ) — مركز الشفاء الطبي</h3>
+        <button type="button" class="modal-close" id="faq-modal-close-btn" aria-label="إغلاق">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="faq-search-bar">
+          <label for="faq-search-input" class="sr-only">ابحث في قاعدة المعرفة</label>
+          <input
+            type="search"
+            id="faq-search-input"
+            class="faq-search-input"
+            placeholder="ابحث بالسؤال أو التصنيف أو الإجابة..."
+          />
+          <span class="faq-count-pill" id="faq-count-pill">0 سؤال</span>
+        </div>
+        <div class="faq-list" id="faq-modal-list">
+          <p class="empty-cell">جارٍ تحميل قاعدة المعرفة...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

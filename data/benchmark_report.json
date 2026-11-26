@@ -1,0 +1,67 @@
+{
+  "generated_at": "2026-11-26T11:06:26+03:00",
+  "center_name": "مركز الشفاء الطبي",
+  "city": "صنعاء",
+  "model": "gemini-3.5-flash-lite",
+  "seed": 42,
+  "faq_count": 21,
+  "summary": {
+    "total_queries": 1000,
+    "in_scope_count": 700,
+    "out_of_scope_count": 300,
+    "llm_routed_count": 813,
+    "llm_routed_pct": 81.3,
+    "local_blocks_count": 187,
+    "local_blocks_pct": 18.7,
+    "local_retrieval_accuracy_pct": 87.71,
+    "in_scope_top1_accuracy_pct": 82.0,
+    "in_scope_gate_pass_pct": 100.0,
+    "out_of_scope_local_block_pct": 62.33,
+    "overall_routing_accuracy_pct": 80.1,
+    "avg_retrieval_latency_ms": 2.357,
+    "total_benchmark_ms": 2359.35
+  },
+  "breakdown": {
+    "in_scope_passed_gate": 700,
+    "in_scope_missed_gate": 0,
+    "in_scope_top1_exact": 574,
+    "in_scope_top3_recall": 614,
+    "out_of_scope_blocked_locally": 187,
+    "out_of_scope_escalated_to_layer2": 113
+  },
+  "projections": {
+    "calibration_source": "verified_live_eval_5q",
+    "avg_input_tokens_per_llm_call": 248.25,
+    "avg_output_tokens_per_llm_call": 47.75,
+    "avg_llm_latency_ms": 2608.81,
+    "projected_1000_llm_calls": 813,
+    "projected_1000_local_blocks": 187,
+    "projected_1000_input_tokens": 201827,
+    "projected_1000_output_tokens": 38821,
+    "projected_1000_total_tokens": 240648,
+    "free_tier_cost_usd": 0.0,
+    "cost_formula": "((projected_1000_input_tokens / 1_000_000) * price_input_per_1m) + ((projected_1000_output_tokens / 1_000_000) * price_output_per_1m)"
+  },
+  "project_summary": {
+    "title": "المساعد الذكي للأسئلة الشائعة — مركز الشفاء الطبي (صنعاء)",
+    "architecture": [
+      "الطبقة الأولى (Local Retrieval Gate): تطبيع النصوص العربية ومحرك TF-IDF محلي مزدوج (word + char_wb) بعتبة 0.15 لحجب الأسئلة الخارجة عن النطاق محليًا بـ 0 توكنز.",
+      "الطبقة الثانية (Strict Grounded Generation): تمرير أعلى 3 تطابقات فقط إلى نموذج gemini-3.5-flash-lite بدرجة حرارة 0.0 وتعليمات نظام صارمة تُرجع NOT_FOUND عند غياب الإجابة الصريحة.",
+      "المراقبة والتتبع (Langfuse Observability): تسجيل كل استدعاء للنموذج مع التوكنز وزمن الاستجابة وتفريغ السجلات تلقائيًا."
+    ],
+    "tech_stack": [
+      "Python 3.13",
+      "FastAPI",
+      "scikit-learn (TF-IDF)",
+      "google-genai (gemini-3.5-flash-lite)",
+      "Langfuse",
+      "HTML5 / CSS3 / Vanilla JS (RTL)"
+    ],
+    "key_deliverables": [
+      "قاعدة معرفة عربية محدثة (data/faq.json) تضم 21 سؤالًا وإجابة شاملة للترحيب والخدمات الطبية.",
+      "محرك استرجاع عربي محلي (src/retriever.py) وبوت ثنائي الطبقات ضد الهلوسة (src/bot.py).",
+      "واجهة سطر أوامر عربية (main.py) + تطبيق ويب عربي مع لوحة تحكم ولوج تفصيلي (server.py + web/).",
+      "اختبارات وحدة للـ Retriever، تقييم حي لـ 5 أسئلة (5/5 ناجح)، واختبار قياس أداء لـ 1,000 طلب."
+    ]
+  }
+}

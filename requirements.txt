@@ -1,0 +1,6 @@
+google-genai
+langfuse
+python-dotenv
+scikit-learn
+fastapi
+uvicorn[standard]
