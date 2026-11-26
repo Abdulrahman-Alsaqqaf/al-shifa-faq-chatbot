@@ -48,6 +48,8 @@
 ├── DESIGN.md                 # الهوية البصرية وسلوك الواجهة
 ├── PROJECT_REPORT.md         # تقرير Backend / Stack / Frontend
 ├── requirements.txt          # اعتماديات المشروع
+├── render.yaml               # إعداد النشر التلقائي على Render (Blueprint)
+├── Procfile                  # أمر تشغيل خادم الويب لخدمات الاستضافة
 ├── test_connection.py        # سكريبت التحقق من اتصال Gemini و Langfuse (المرحلة 1)
 └── README.md                 # توثيق المشروع والنتائج
 ```
@@ -108,6 +110,22 @@ copy .env.example .env
   ```powershell
   python -m pytest -q tests
   ```
+
+### د. النشر على منصة Render
+المشروع جاهز للنشر مباشرة على **Render** عبر ملف [`render.yaml`](render.yaml) (Blueprint) أو كـ Web Service يدوي:
+
+1. **النشر التلقائي (Blueprint):**
+   - من لوحة تحكم Render اختر **New + → Blueprint** واربط هذا المستودع.
+   - سيتعرّف Render تلقائيًا على [`render.yaml`](render.yaml) (باستخدام Python `3.13.1`، وفحص الصحة `/health`، وأمر التشغيل `uvicorn server:app --host 0.0.0.0 --port $PORT`).
+   - أدخل قيم المتغيرات السرية المطلوبة: `GEMINI_API_KEY`، و`LANGFUSE_PUBLIC_KEY`، و`LANGFUSE_SECRET_KEY` (و`LANGFUSE_BASE_URL` مضبوط افتراضيًا على `https://cloud.langfuse.com`).
+2. **أو الإعداد اليدوي (Web Service):**
+   - **Runtime:** `Python 3`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn server:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/health`
+   - أضف نفس متغيرات البيئة الأربعة من قسم `Environment`.
+
+> **ملاحظة:** على خطة Render المجانية (`free`) يدخل الخادم في وضع السكون بعد 15 دقيقة من الخمول، وقد يستغرق أول طلب بعد الاستيقاظ 30–50 ثانية، كما تُحفظ سجلات الجلسة في الذاكرة وتُعاد تهيئتها عند إعادة تشغيل الخادم.
 
 ---
 
