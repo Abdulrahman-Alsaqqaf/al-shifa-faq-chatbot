@@ -152,6 +152,92 @@
     return paragraph;
   }
 
+  function renderBotMarkdown(value) {
+    const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    const escapeHtml = (text) => text.replace(/[&<>"']/g, (char) => entities[char]);
+    const escaped = escapeHtml(String(value ?? "").replace(/\r\n?/g, "\n"));
+    const decodeHtml = (text) => text.replace(/&(amp|lt|gt|quot|#39);/g,
+      (entity) => ({ "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" })[entity]);
+
+    function webLink(destination, label) {
+      const raw = decodeHtml(destination);
+      // Accept absolute HTTP(S) only; never let input supply HTML attributes.
+      if (!/^https?:\/\//i.test(raw) || /[\u0000-\u0020\u007f]/.test(raw)) return null;
+      try {
+        const url = new URL(raw);
+        if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+        return `<a href="${escapeHtml(url.href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+      } catch {
+        return null;
+      }
+    }
+
+    function inline(text, allowLinks = true) {
+      // Consume code and links as whole tokens so later formatting cannot alter them.
+      const tokens = /`(?<code>[^`\n]+)`|\[(?<label>[^\]\n]+)\]\((?<destination>(?:[^()\n]|\([^()\n]*\))*)\)|(?<url>https?:\/\/(?:(?!&(?:lt|gt|quot|#39);)[^\s])+)|(?<![\p{L}\p{N}_+])(?<phone>(?:\+\d{1,3}[ -]?)?(?:0\d{1,2}[- ]\d{6,7}|[1-9]\d{8}))(?![\p{L}\p{N}_])|\*\*(?<bold>[^\n]+?)\*\*|\*(?<italic>[^*\n]+)\*/giu;
+      let html = "";
+      let end = 0;
+      for (const match of text.matchAll(tokens)) {
+        html += text.slice(end, match.index);
+        const { code, label, destination, url, phone, bold, italic } = match.groups;
+        if (code !== undefined) {
+          html += `<code>${code}</code>`;
+        } else if (label !== undefined) {
+          html += (allowLinks && webLink(destination, inline(label, false))) || match[0];
+        } else if (url !== undefined) {
+          let address = url;
+          // Sentence punctuation and unmatched closing brackets are not part of a URL.
+          while (/[.,!?;:،؛؟]$/.test(address) || [ ["(", ")"], ["[", "]"], ["{", "}"] ].some(
+            ([open, close]) => address.endsWith(close) && address.split(close).length > address.split(open).length
+          )) address = address.slice(0, -1);
+          html += ((allowLinks && webLink(address, address)) || address) + url.slice(address.length);
+        } else if (phone !== undefined) {
+          html += allowLinks ? `<a href="tel:${phone.replace(/[^\d+]/g, "")}" dir="ltr">${phone}</a>` : phone;
+        } else if (bold !== undefined) {
+          html += `<strong>${inline(bold, allowLinks)}</strong>`;
+        } else {
+          html += `<em>${inline(italic, allowLinks)}</em>`;
+        }
+        end = match.index + match[0].length;
+      }
+      return html + text.slice(end);
+    }
+
+    const blocks = [];
+    let paragraph = [];
+    let listType = "";
+    function closeParagraph() {
+      if (paragraph.length) blocks.push(`<p>${inline(paragraph.join("\n")).replace(/\n/g, "<br>")}</p>`);
+      paragraph = [];
+    }
+    function closeList() {
+      if (listType) blocks.push(`</${listType}>`);
+      listType = "";
+    }
+    for (const line of escaped.split("\n")) {
+      const item = line.match(/^\s*(?:([-*])|\d+\.)\s+(.+)$/);
+      if (item) {
+        closeParagraph();
+        const type = item[1] ? "ul" : "ol";
+        if (listType !== type) {
+          closeList();
+          blocks.push(`<${type}>`);
+          listType = type;
+        }
+        blocks.push(`<li>${inline(item[2])}</li>`);
+      } else if (!line.trim()) {
+        closeParagraph();
+        closeList();
+      } else {
+        closeList();
+        paragraph.push(line);
+      }
+    }
+    closeParagraph();
+    closeList();
+    return blocks.join("");
+  }
+
   function buildKvItem(label, value) {
     const row = createEl("div", "log-kv");
     const keySpan = createEl("span", "", label);
@@ -163,7 +249,8 @@
   function appendUserMessage(question) {
     const article = createEl("article", "message message-user");
     const bubble = createEl("div", "message-bubble");
-    const text = createTextBlock("message-text", question);
+    const text = createEl("p", "message-text", question);
+    text.dir = "auto";
     article.appendChild(createEl("span", "message-author", "أنت"));
     bubble.appendChild(text);
     article.appendChild(bubble);
@@ -234,7 +321,8 @@
   function appendBotMessage(log) {
     const article = createEl("article", "message message-bot");
     const bubble = createEl("div", "message-bubble");
-    const text = createTextBlock("message-text", log.answer);
+    const text = createEl("div", "message-text bot-markdown");
+    text.innerHTML = renderBotMarkdown(log.answer);
     article.appendChild(createEl("span", "message-author", "مساعد المركز"));
     bubble.appendChild(text);
     article.appendChild(bubble);
