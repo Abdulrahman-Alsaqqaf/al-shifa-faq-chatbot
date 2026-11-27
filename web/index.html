@@ -27,9 +27,6 @@
         </div>
 
         <div class="topbar-actions">
-          <button type="button" class="faq-viewer-btn" id="open-faq-btn">
-            الأسئلة الشائعة
-          </button>
           <nav class="nav-tabs" role="tablist" aria-label="أقسام التطبيق">
             <button
               type="button"
@@ -56,6 +53,9 @@
               <span class="tab-badge" id="nav-request-count">0</span>
             </button>
           </nav>
+          <button type="button" class="faq-viewer-btn" id="open-faq-btn">
+            عرض قاعدة المعرفة (FAQ)
+          </button>
         </div>
       </div>
     </header>
@@ -70,7 +70,7 @@
       >
         <div class="chat-card">
           <div class="chat-heading">
-            <div><span class="eyebrow">مركز الشفاء الطبي · صنعاء</span><h2>كيف نساعدك اليوم؟</h2><p>اسأل عن المواعيد والخدمات والرسوم.</p></div>
+            <div><h2>كيف نساعدك اليوم؟</h2><p>اسأل عن المواعيد والخدمات والرسوم.</p></div>
             <span class="service-label"><span aria-hidden="true">●</span> من معلومات المركز</span>
           </div>
           <div class="quick-prompts-bar">
@@ -88,10 +88,7 @@
             <article class="message message-bot">
               <span class="message-author">مساعد المركز</span>
               <div class="message-bubble">
-                <p class="message-text">
-                  مرحبًا بكم في المساعد الذكي لـ <strong>مركز الشفاء الطبي</strong> في صنعاء.
-                  يمكنني الإجابة عن استفساراتكم حول ساعات العمل، العيادات، المختبر، الطوارئ، والرسوم انطلاقًا من قاعدة بيانات المركز الرسمية فقط.
-                </p>
+                <p class="message-text">مرحبًا بكم في <strong>مركز الشفاء الطبي</strong>. كيف يمكنني مساعدتكم في معرفة خدمات المركز؟</p>
               </div>
             </article>
           </div>
@@ -108,7 +105,7 @@
                 dir="auto"
                 enterkeyhint="send"
                 aria-describedby="composer-help"
-                placeholder="مثلاً: بكم الكشف؟ أو متى تفتحون؟"
+                placeholder="مثلاً: بكم الكشف؟"
                 required
               ></textarea>
               <button type="submit" class="send-btn" id="send-btn">إرسال</button>
@@ -128,18 +125,18 @@
       >
         <div class="evaluator-strip">
           <div class="evaluator-badges">
-            <span class="badge badge-evaluator">وضع التقييم والمراقبة (Evaluator Mode)</span>
-            <span class="badge badge-langfuse" id="langfuse-status-badge">Langfuse Observability: جارٍ التحقق...</span>
+            <span class="badge badge-evaluator">وضع التقييم · Evaluator Mode</span>
+            <span class="badge badge-langfuse" id="langfuse-status-badge">Langfuse: جارٍ التحقق...</span>
           </div>
           <span class="evaluator-note">
-            سجلات الجلسة الحالية فقط؛ تُمسح عند إعادة تشغيل الخادم.
+            سجلات الجلسة الحالية
           </span>
         </div>
 
         <!-- Saved 1,000-Query Benchmark (4 Compact KPI Cards) -->
         <div class="benchmark-section" id="benchmark-section">
           <div class="dashboard-header">
-            <div><span class="eyebrow">الأداء والتكلفة</span><h2 class="section-title">تقرير الاسترجاع المحلي</h2><p class="section-subtitle">1,000 سؤال محلي · التوكنز والتكلفة تقديرات وليست استدعاءات حية.</p></div>
+            <div><h2 class="section-title">اختبار 1,000 سؤال</h2><p class="section-subtitle">استرجاع محلي · تقديرات الاستخدام والتكلفة</p></div>
             <span class="badge badge-info" id="bench-model-badge">gemini-3.5-flash-lite</span>
           </div>
           <p class="inline-status" id="benchmark-status" role="status"></p>
@@ -152,19 +149,19 @@
             </div>
 
             <div class="kpi-card kpi-highlight">
-              <span class="kpi-label">رفض محلي (0 توكنز)</span>
+              <span class="kpi-label">الرفض المحلي</span>
               <strong class="kpi-value" id="bench-local-blocks">—</strong>
               <span class="kpi-meta" id="bench-local-pct">حُجبت محليًا دون API</span>
             </div>
 
             <div class="kpi-card">
-              <span class="kpi-label">إجمالي التوكنز (1,000 طلب)</span>
+              <span class="kpi-label">التوكنز المتوقعة</span>
               <strong class="kpi-value" id="bench-total-tokens">—</strong>
               <span class="kpi-meta" id="bench-tokens-breakdown">إدخال: — | إخراج: —</span>
             </div>
 
             <div class="kpi-card kpi-highlight">
-              <span class="kpi-label">التكلفة التقديرية (1,000 طلب)</span>
+              <span class="kpi-label">التكلفة التقديرية</span>
               <strong class="kpi-value" id="bench-cost">$0.00</strong>
               <span class="kpi-meta" id="bench-cost-meta">الخطة المجانية ($0.00)</span>
               <div class="cost-inputs-inline">
@@ -203,7 +200,7 @@
 
         <div class="table-card">
           <div class="table-card-header table-card-header-row">
-            <h3 class="table-title">سجل الطلبات (الأحدث أولًا)</h3>
+            <h3 class="table-title">سجل الطلبات</h3>
             <div class="table-actions">
               <button type="button" class="export-btn" id="refresh-dashboard-btn">تحديث</button>
               <button type="button" class="export-btn" id="export-logs-btn">
@@ -259,7 +256,7 @@
   <div class="modal-backdrop" id="faq-modal" hidden>
     <div class="modal-dialog modal-dialog-wide" role="dialog" aria-modal="true" aria-labelledby="faq-modal-title">
       <div class="modal-header">
-        <h3 id="faq-modal-title" class="modal-title">قاعدة المعرفة الرسمية (FAQ) — مركز الشفاء الطبي</h3>
+        <h3 id="faq-modal-title" class="modal-title">قاعدة المعرفة · الأسئلة الشائعة</h3>
         <button type="button" class="modal-close" id="faq-modal-close-btn" aria-label="إغلاق">×</button>
       </div>
       <div class="modal-body">

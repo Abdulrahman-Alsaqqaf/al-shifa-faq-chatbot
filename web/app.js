@@ -253,7 +253,7 @@
     kpiAvgLatency.textContent = `${Number(stats.avg_latency_ms).toFixed(2)} ms`;
 
     const lfEnabled = Boolean(stats.langfuse_enabled);
-    langfuseStatusBadge.textContent = `Langfuse: ${lfEnabled ? "المفاتيح مُعدّة" : "المفاتيح غير مُعدّة"}`;
+    langfuseStatusBadge.textContent = `Langfuse: ${lfEnabled ? "مفعل" : "غير مفعل"}`;
     langfuseStatusBadge.className = `badge ${lfEnabled ? "badge-langfuse" : "badge-langfuse-off"}`;
   }
 
