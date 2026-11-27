@@ -172,8 +172,8 @@ textarea {
 }
 .main-container {
   max-width:1240px;
-  margin:28px auto;
-  padding:0 28px 24px;
+  margin:16px auto;
+  padding:0 24px 16px;
   min-width:0
 }
 .chat-card {
@@ -184,7 +184,9 @@ textarea {
   border-radius:var(--radius);
   display:flex;
   flex-direction:column;
-  height:max(650px,calc(100dvh - 180px));
+  height:calc(100dvh - 124px);
+  min-height:460px;
+  overflow:hidden;
   box-shadow:0 12px 36px #0f294208
 }
 .chat-heading {
@@ -192,7 +194,7 @@ textarea {
   justify-content:space-between;
   align-items:center;
   gap:16px;
-  padding:26px 28px 20px
+  padding:18px 24px 14px
 }
 .eyebrow {
   color:var(--teal-dark);
@@ -313,26 +315,32 @@ textarea {
 }
 .chat-form {
   display:flex;
-  align-items:flex-start;
-  gap:12px;
+  flex-direction:column;
+  gap:6px;
   border-top:1px solid var(--border);
-  padding:16px 24px max(16px,env(safe-area-inset-bottom))
-}
-.composer-field {
-  flex:1;
-  min-width:0
+  padding:12px 24px max(12px,env(safe-area-inset-bottom));
+  background:#fff
 }
 .composer-label {
   display:block;
   font-size:12px;
   color:var(--muted);
-  margin-bottom:6px;
+  margin:0
+}
+.composer-row {
+  display:flex;
+  align-items:stretch;
+  gap:10px
 }
 .chat-input {
-  width:100%;
-  min-height:68px;
-  max-height:180px;
-  line-height:1.6;
+  flex:1;
+  min-width:0;
+  height:48px;
+  min-height:48px;
+  max-height:120px;
+  resize:none;
+  padding:10px 14px;
+  line-height:1.5;
   display:block
 }
 .composer-help {
@@ -342,14 +350,22 @@ textarea {
   flex-wrap:wrap;
   color:var(--muted);
   font-size:11px;
-  margin-top:6px
+  margin-top:2px
 }
 .send-btn,.refresh-btn {
   border:0;
   color:#fff;
   background:var(--teal-dark);
-  padding:12px 24px;
+  padding:0 24px;
   min-width:100px
+}
+.send-btn {
+  height:48px;
+  min-height:48px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0
 }
 .evaluator-strip {
   display:flex;
@@ -817,14 +833,15 @@ textarea {
     max-width:100%;
   }
   .main-container {
-    margin:16px auto;
-    padding:0 12px 16px
+    margin:12px auto;
+    padding:0 12px 12px
   }
   .chat-card {
-    height:max(620px,calc(100dvh - 200px))
+    height:calc(100dvh - 170px);
+    min-height:440px
   }
   .chat-heading {
-    padding:20px;
+    padding:14px 16px 12px;
     align-items:flex-start
   }
   .service-label {

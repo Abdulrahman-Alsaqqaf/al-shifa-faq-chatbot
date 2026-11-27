@@ -98,22 +98,22 @@
 
           <p class="chat-status" id="chat-status" role="status"></p>
           <form class="chat-form" id="chat-form" autocomplete="off">
-            <div class="composer-field">
             <label for="chat-input" class="composer-label">اكتب سؤالك</label>
-            <textarea
-              id="chat-input"
-              class="chat-input"
-              rows="2"
-              maxlength="2000"
-              dir="auto"
-              enterkeyhint="send"
-              aria-describedby="composer-help"
-              placeholder="مثلاً: بكم الكشف؟ أو متى تفتحون؟"
-              required
-            ></textarea>
-            <div class="composer-help" id="composer-help"><span>Enter للإرسال · Shift + Enter لسطر جديد</span><span id="character-count" dir="ltr">0 / 2,000</span></div>
+            <div class="composer-row">
+              <textarea
+                id="chat-input"
+                class="chat-input"
+                rows="1"
+                maxlength="2000"
+                dir="auto"
+                enterkeyhint="send"
+                aria-describedby="composer-help"
+                placeholder="مثلاً: بكم الكشف؟ أو متى تفتحون؟"
+                required
+              ></textarea>
+              <button type="submit" class="send-btn" id="send-btn">إرسال</button>
             </div>
-            <button type="submit" class="send-btn" id="send-btn">إرسال</button>
+            <div class="composer-help" id="composer-help"><span>Enter للإرسال · Shift + Enter لسطر جديد</span><span id="character-count" dir="ltr">0 / 2,000</span></div>
           </form>
         </div>
       </section>
